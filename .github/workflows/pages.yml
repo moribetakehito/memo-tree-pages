@@ -1,0 +1,48 @@
+name: Publish memo tree Pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/configure-pages@v5
+      - name: Prepare public pages
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import shutil
+          site = Path('_site')
+          site.mkdir()
+          shutil.copyfile('index.html', site / 'index.html')
+          html = Path('memo-tree.html').read_text(encoding='utf-8')
+          if 'id="memo-tree-public-data"' not in html or '</head>' not in html:
+              raise ValueError('The memo tree page format is not recognized')
+          head = html.split('</head>', 1)[0]
+          if 'id="memo-tree-domain-redirect"' not in head:
+              redirect = '''<script id="memo-tree-domain-redirect">
+          if (window.self === window.top && location.origin === 'https://moribetakehito.github.io' && location.pathname === '/memo-tree-pages/memo-tree.html') {
+            location.replace('https://moribetakehito.com/memotree/' + location.search + location.hash);
+          }
+          </script>'''
+              html = html.replace('</head>', redirect + '\n</head>', 1)
+          (site / 'memo-tree.html').write_text(html, encoding='utf-8')
+          PY
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
