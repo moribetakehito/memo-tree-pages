@@ -21,7 +21,7 @@ jobs:
         run: |
           mkdir _site
           cp index.html _site/index.html
-          node scripts/render-reader.cjs memo-tree.html _site/memo-tree.html
+          node scripts/render-reader.cjs memo-tree.html _site/memo-tree.html _site/note-ids.json
       - name: Name the Pages artifact
         id: package
         run: echo "name=github-pages-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"
